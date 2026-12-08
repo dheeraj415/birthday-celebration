@@ -473,27 +473,59 @@
   initBalloons();
 </script>
 <script>
-  const AGE = 19;
-  const DISPLAY_AGE = AGE - 1;
-  const birthdayTime = Date.parse('2026-12-16T00:00:00+05:30');
-  const liveReadout = document.getElementById('liveReadout');
-  let revealed = false;
+  // ---- real birth date/time in IST: Oct 24, 2011 (Turning 15 in Chapter 15) ----
+  const IST_OFFSET_MS = (5 * 60 + 30) * 60000;
+  const BIRTH_UTC_MS = Date.UTC(2007, 11, 15, 18, 30, 0); // Dec 16 at midnight IST
+  const shiftedBirth = new Date(BIRTH_UTC_MS + IST_OFFSET_MS); // read with getUTC* for IST wall-clock parts
 
-  function updateReadout(){
-    const secondsSinceBirthday = Math.floor((Date.now() - birthdayTime) / 1000);
-    const seconds = Math.abs(secondsSinceBirthday);
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor(seconds / 3600) % 24;
-    const minutes = Math.floor(seconds / 60) % 60;
-    const clock = [hours, minutes, seconds % 60]
-      .map(part => String(part).padStart(2, '0')).join(':');
-    const age = revealed ? AGE : DISPLAY_AGE;
-    const suffix = secondsSinceBirthday < 0 ? ' to go' : '';
-    liveReadout.textContent = `${age}y · ${days}d · ${clock}${suffix}`;
+  function computeParts(){
+    // shift "now" into the same IST-wall-clock domain so getUTC* reads IST time
+    // regardless of the viewer's own device timezone
+    const shiftedNow = new Date(Date.now() + IST_OFFSET_MS);
+
+    const by = shiftedBirth.getUTCFullYear();
+    const bmo = shiftedBirth.getUTCMonth();
+    const bda = shiftedBirth.getUTCDate();
+    const bhh = shiftedBirth.getUTCHours();
+    const bmi = shiftedBirth.getUTCMinutes();
+    const bse = shiftedBirth.getUTCSeconds();
+
+    let years = shiftedNow.getUTCFullYear() - by;
+    let annivMs = Date.UTC(shiftedNow.getUTCFullYear(), bmo, bda, bhh, bmi, bse);
+    if(shiftedNow.getTime() < annivMs){
+      years--;
+      annivMs = Date.UTC(shiftedNow.getUTCFullYear() - 1, bmo, bda, bhh, bmi, bse);
+    }
+
+    const sinceAnniv = shiftedNow.getTime() - annivMs;
+    const totalSec = Math.floor(sinceAnniv / 1000);
+    return {
+      years,
+      days: Math.floor(totalSec / 86400),
+      hours: Math.floor((totalSec % 86400) / 3600),
+      minutes: Math.floor((totalSec % 3600) / 60),
+      seconds: totalSec % 60
+    };
   }
 
+  const initial = computeParts();
+  const AGE = 19;
+  const DISPLAY_AGE = 18;
+
   document.getElementById('watermark').textContent = String(DISPLAY_AGE).padStart(2,'0');
-  updateReadout();
+
+  // declared here (not further down) so the very first readout() call below
+  // can safely reference it
+  let revealed = false;
+
+  function readout(p){
+    // before the burn reveal, the watermark intentionally shows one year
+    // less (DISPLAY_AGE) as part of the reveal effect - the ticker must
+    // match that number, or it looks like the clock is wrong
+    const shownYears = revealed ? p.years : DISPLAY_AGE;
+    return `${shownYears}y · ${p.days}d · ${String(p.hours).padStart(2,'0')}:${String(p.minutes).padStart(2,'0')}:${String(p.seconds).padStart(2,'0')}`;
+  }
+  document.getElementById('liveReadout').textContent = readout(initial);
 
   // ---------------- press-to-release trigger ----------------
   const triggerBtn = document.getElementById('triggerBtn');
@@ -854,7 +886,6 @@
     }, 0)
     .call(() => {
       revealed = true;
-      updateReadout();
       canvas.style.transform = 'translate(0,0)';
       watermarkEl.textContent = String(AGE).padStart(2,'0');
       watermarkEl.classList.add('is-revealed');
@@ -970,7 +1001,10 @@
       document.getElementById('musicPlayer').classList.add('is-visible');
     }, null, '<');
 
-  setInterval(updateReadout, 1000);
+ setInterval(() => {
+  const p = computeParts();
+  document.getElementById('liveReadout').textContent = readout(p);
+}, 1000);
   // ---------------- spotify-style mini player controls ----------------
   const bgMusic = document.getElementById('bgMusic');
   const musicPlayer = document.getElementById('musicPlayer');
