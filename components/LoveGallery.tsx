@@ -21,7 +21,7 @@ const cards = [
   { src: "/ref/girl6.jpg", isVideo: false, caption: "Sunshine ☀️" },
   { src: "/ref/girl7.jpg", isVideo: false, caption: "Angel 🪽" },
   { src: "/ref/girl8.jpg", isVideo: false, caption: "Beautiful 🌸" },
-  { src: "/ref/girl9.jpg", isVideo: false, caption: "Dream Girl 💫" },
+  { src: "/ref/girl9.jpg", isVideo: false, caption: "My Home 💫" },
   { src: "/ref/girl10.jpg", isVideo: false, caption: "Queen 👑" },
   { src: "/ref/girl11.jpg", isVideo: false, caption: "Always You 🫶" },
 ];
